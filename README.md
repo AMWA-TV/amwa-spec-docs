@@ -111,10 +111,13 @@ jobs:
 ```
 
 The documentation workflow runs the same lint workflow before building the
-site. It checks Markdown formatting and source data/API syntax. It intentionally
-does not validate Markdown links; the render workflow's Lychee step checks the
-completed generated site once, after Zensical has staged root-level sources and
-submodules.
+site. It checks Markdown formatting, RAML YAML, every tracked JSON file outside
+`.render/`, Draft-04 schemas, and RAML-linked JSON examples. Examples that do
+not validate are warnings by default; set `SCHEMA_VALIDATION=error` in
+`.lint/.env` to make them fail lint. Add an optional `examples/.schemas.yml`
+mapping for JSON examples that are not paired in RAML. Markdown links are
+checked separately by the render workflow's Lychee step against the completed
+generated site, after Zensical has staged root-level sources and submodules.
 
 ### Inputs
 

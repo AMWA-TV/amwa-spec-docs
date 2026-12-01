@@ -44,28 +44,12 @@ if [[ -d APIs ]]; then
     done
 fi
 
-if [[ -d APIs/schemas ]]; then
-    echo Linting schemas...
-    for file in APIs/schemas/*.json; do
-        if jsonlint "${file}" > /dev/null; then
-            echo "${file}" ok
-        else
-            echo -e "\033[31m${file} failed\033[0m"
-            failed=y
-        fi
-    done
+echo Linting tracked JSON, schemas and examples...
+if ! python3 "${TOOLKIT_DIR}/scripts/lint-json-schemas.py"; then
+    failed=y
 fi
 
 if [[ -d examples ]]; then
-    echo Linting examples...
-    while IFS= read -r -d '' file; do
-        if jsonlint "${file}" > /dev/null; then
-            echo "${file}" ok
-        else
-            echo -e "\033[31m${file} failed\033[0m"
-            failed=y
-        fi
-    done < <(find examples -type d -name '.*' -prune -o -type f -name '*.json' -print0)
     while IFS= read -r -d '' file; do
         # shellcheck disable=SC2086
         if sdpoker "${file}" ${SDPOKER_OPTIONS:-}; then
