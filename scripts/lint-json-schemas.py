@@ -313,7 +313,7 @@ def example_index_path(root: Path, key: Any, reporter: Reporter) -> Path | None:
     try:
         target.relative_to(root.resolve())
     except ValueError:
-        reporter.emit("error", f"Example index path escapes examples/: {key}", root / "examples/.schemas.yml")
+        reporter.emit("error", f"Example index path escapes the repository: {key}", root / "examples/.schemas.yml")
         return None
     return target
 
@@ -580,8 +580,6 @@ def run(root: Path) -> int:
             if schema_path not in loaded:
                 continue
             schema = loaded[schema_path]
-            if schema_path not in schemas:
-                schemas.add(schema_path)
             if schema_path not in schema_validity:
                 schema_validity[schema_path] = validate_schema(
                     schema_path, schema, reporter, jsonschema_api
