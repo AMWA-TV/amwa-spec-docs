@@ -53,13 +53,12 @@ class Reporter:
 
     @staticmethod
     def _escape(value: str) -> str:
-        return (
-            value.replace("%", "%25")
-            .replace("\r", "%0D")
-            .replace("\n", "%0A")
-            .replace(":", "%3A")
-            .replace(",", "%2C")
-        )
+        return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    # GitHub decodes %3A and %2C only in annotation properties, not in messages.
+    @staticmethod
+    def _escape_property(value: str) -> str:
+        return Reporter._escape(value).replace(":", "%3A").replace(",", "%2C")
 
     def emit(self, level: str, message: str, path: Path | None = None) -> None:
         if level == "error":
@@ -70,7 +69,7 @@ class Reporter:
             self.notices += 1
 
         relative = self._relative(path)
-        properties = f" file={self._escape(relative)}" if relative else ""
+        properties = f" file={self._escape_property(relative)}" if relative else ""
         print(f"::{level}{properties}::{self._escape(message)}")
 
     def summary(self) -> None:

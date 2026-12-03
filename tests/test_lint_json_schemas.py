@@ -258,10 +258,16 @@ types:
             root = Path(directory)
             reporter = MODULE.Reporter(root)
             path = root / "examples" / "bad,name.json"
+            output = io.StringIO()
 
-            reporter.emit("error", "Invalid: JSON%\n", path)
+            with contextlib.redirect_stdout(output):
+                reporter.emit("error", "Invalid: JSON%\n", path)
 
             self.assertEqual(reporter.errors, 1)
+            self.assertEqual(
+                output.getvalue(),
+                "::error file=examples/bad%2Cname.json::Invalid: JSON%25%0A\n",
+            )
 
 
 if __name__ == "__main__":
