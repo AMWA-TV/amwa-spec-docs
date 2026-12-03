@@ -120,6 +120,13 @@ paired in RAML. Markdown links are checked separately by the render workflow's
 Lychee step against the completed generated site, after Zensical has staged
 root-level sources and submodules.
 
+The lint workflow installs its tools itself. To run `scripts/lint-docs.sh`
+outside the workflow, install the npm packages listed in
+`.github/workflows/lint.yml` and the Python packages `jsonschema` (4.18 or
+newer) and `PyYAML`. Run it from the documentation repository root, with
+`TOOLKIT_DIR` set to the `amwa-spec-docs` checkout and `REMARKRC` set to its
+`.remarkrc`.
+
 ### Inputs
 
 | Input | Required | Default | Purpose |
