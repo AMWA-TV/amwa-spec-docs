@@ -90,8 +90,10 @@ def tracked_files(root: Path) -> list[Path]:
     return [Path(os.fsdecode(item)) for item in result.stdout.split(b"\0") if item]
 
 
-def is_render_asset(path: Path) -> bool:
-    return ".render" in path.parts
+# Dot-directories such as .render/, .github/ and .vscode/ hold tooling files,
+# which may be JSON with comments rather than strict JSON.
+def is_in_dot_directory(path: Path) -> bool:
+    return any(part.startswith(".") for part in path.parts[:-1])
 
 
 def is_api_schema(path: Path) -> bool:
@@ -516,7 +518,7 @@ def run(root: Path) -> int:
 
     json_paths = sorted(
         path for path in tracked
-        if path.suffix.lower() == ".json" and not is_render_asset(path)
+        if path.suffix.lower() == ".json" and not is_in_dot_directory(path)
     )
     loaded: dict[Path, Any] = {}
     invalid: set[Path] = set()

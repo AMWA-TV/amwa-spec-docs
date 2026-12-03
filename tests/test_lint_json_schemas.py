@@ -146,12 +146,17 @@ types:
             with patch.dict("os.environ", {"SCHEMA_VALIDATION": "warning"}, clear=True):
                 self.assertEqual(MODULE.read_validation_level(root, reporter), "warning")
 
-    def test_run_checks_all_tracked_json_but_skips_render_and_untracked_files(self):
+    def test_run_checks_all_tracked_json_but_skips_dot_directories_and_untracked_files(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             render_dir = root / ".render"
             render_dir.mkdir()
             (render_dir / "template.json").write_text("{broken", encoding="utf-8")
+            vscode_dir = root / ".vscode"
+            vscode_dir.mkdir()
+            (vscode_dir / "settings.json").write_text(
+                '{\n  // comment\n  "a": 1\n}\n', encoding="utf-8"
+            )
             (root / "tracked.json").write_text("{broken", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "-A"], cwd=root, check=True)
@@ -164,6 +169,7 @@ types:
             self.assertEqual(result, 1)
             self.assertIn("tracked.json", output.getvalue())
             self.assertNotIn(".render/template.json", output.getvalue())
+            self.assertNotIn(".vscode/settings.json", output.getvalue())
             self.assertNotIn("untracked.json", output.getvalue())
 
     def test_rejects_non_finite_numbers_and_duplicate_keys(self):
