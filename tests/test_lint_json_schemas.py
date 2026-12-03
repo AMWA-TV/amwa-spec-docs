@@ -166,6 +166,31 @@ types:
             self.assertNotIn(".render/template.json", output.getvalue())
             self.assertNotIn("untracked.json", output.getvalue())
 
+    def test_rejects_non_finite_numbers_and_duplicate_keys(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nan.json").write_text('{"a": NaN}', encoding="utf-8")
+            (root / "infinity.json").write_text("[-Infinity]", encoding="utf-8")
+            (root / "duplicate.json").write_text(
+                '{"a": {"b": 1, "b": 2}}', encoding="utf-8"
+            )
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+            output = io.StringIO()
+
+            with contextlib.redirect_stdout(output):
+                result = MODULE.run(root)
+
+            self.assertEqual(result, 1)
+            self.assertIn("::error file=nan.json::Invalid JSON: NaN", output.getvalue())
+            self.assertIn(
+                "::error file=infinity.json::Invalid JSON: -Infinity", output.getvalue()
+            )
+            self.assertIn(
+                "::error file=duplicate.json::Invalid JSON: Duplicate key 'b'",
+                output.getvalue(),
+            )
+
     def test_draft4_local_refs_validate_examples_and_respect_warning_mode(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

@@ -112,6 +112,19 @@ def is_draft4_schema(value: Any) -> bool:
     )
 
 
+def reject_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
 def load_json_file(
     path: Path,
     reporter: Reporter,
@@ -131,8 +144,12 @@ def load_json_file(
         invalid.add(path)
         return None
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        value = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=reject_constant,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
         reporter.emit("error", f"Invalid JSON: {exc}", path)
         invalid.add(path)
         return None
