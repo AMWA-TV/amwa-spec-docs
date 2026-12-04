@@ -605,6 +605,23 @@ def raw_raml_page(path: Path, relative: Path, version: str) -> str:
     )
 
 
+def rewrite_raml_docs_links(html: str, output: Path) -> str:
+    site_root = Path(os.path.relpath(DOCS, output.parent)).as_posix()
+    if not site_root.endswith("/"):
+        site_root += "/"
+
+    def replace_docs_link(match: re.Match[str]) -> str:
+        suffix = match.group(2).lstrip("/")
+        return f"{match.group(1)}{site_root}{suffix}{match.group(3)}"
+
+    return re.sub(
+        r"(href=[\"'])(?:\.\./)+docs/?([^\"']*)([\"'])",
+        replace_docs_link,
+        html,
+        flags=re.IGNORECASE,
+    )
+
+
 def render_apis() -> None:
     if not API_SOURCE.is_dir():
         return
@@ -639,6 +656,10 @@ def render_apis() -> None:
             cwd=ROOT,
             check=True,
         )
+        html = output.read_text(encoding="utf-8")
+        rewritten_html = rewrite_raml_docs_links(html, output)
+        if rewritten_html != html:
+            output.write_text(rewritten_html, encoding="utf-8")
         overview = raml_overview(raml_path)
         overview_text = f"{overview}\n\n" if overview else ""
         write(

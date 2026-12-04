@@ -53,13 +53,12 @@ class Reporter:
 
     @staticmethod
     def _escape(value: str) -> str:
-        return (
-            value.replace("%", "%25")
-            .replace("\r", "%0D")
-            .replace("\n", "%0A")
-            .replace(":", "%3A")
-            .replace(",", "%2C")
-        )
+        return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    # GitHub decodes %3A and %2C only in annotation properties, not in messages.
+    @staticmethod
+    def _escape_property(value: str) -> str:
+        return Reporter._escape(value).replace(":", "%3A").replace(",", "%2C")
 
     def emit(self, level: str, message: str, path: Path | None = None) -> None:
         if level == "error":
@@ -70,7 +69,7 @@ class Reporter:
             self.notices += 1
 
         relative = self._relative(path)
-        properties = f" file={self._escape(relative)}" if relative else ""
+        properties = f" file={self._escape_property(relative)}" if relative else ""
         print(f"::{level}{properties}::{self._escape(message)}")
 
     def summary(self) -> None:
@@ -91,12 +90,27 @@ def tracked_files(root: Path) -> list[Path]:
     return [Path(os.fsdecode(item)) for item in result.stdout.split(b"\0") if item]
 
 
-def is_render_asset(path: Path) -> bool:
-    return ".render" in path.parts
+# Dot-directories such as .render/, .github/ and .vscode/ hold tooling files,
+# which may be JSON with comments rather than strict JSON.
+def is_in_dot_directory(path: Path) -> bool:
+    return any(part.startswith(".") for part in path.parts[:-1])
 
 
 def is_api_schema(path: Path) -> bool:
     return len(path.parts) >= 3 and path.parts[:2] == ("APIs", "schemas")
+
+
+def reject_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate key {key!r}")
+        result[key] = value
+    return result
 
 
 def is_draft4_schema(value: Any) -> bool:
@@ -132,8 +146,12 @@ def load_json_file(
         invalid.add(path)
         return None
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        value = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=reject_constant,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
         reporter.emit("error", f"Invalid JSON: {exc}", path)
         invalid.add(path)
         return None
@@ -295,7 +313,7 @@ def example_index_path(root: Path, key: Any, reporter: Reporter) -> Path | None:
     try:
         target.relative_to(root.resolve())
     except ValueError:
-        reporter.emit("error", f"Example index path escapes examples/: {key}", root / "examples/.schemas.yml")
+        reporter.emit("error", f"Example index path escapes the repository: {key}", root / "examples/.schemas.yml")
         return None
     return target
 
@@ -500,7 +518,7 @@ def run(root: Path) -> int:
 
     json_paths = sorted(
         path for path in tracked
-        if path.suffix.lower() == ".json" and not is_render_asset(path)
+        if path.suffix.lower() == ".json" and not is_in_dot_directory(path)
     )
     loaded: dict[Path, Any] = {}
     invalid: set[Path] = set()
@@ -562,8 +580,6 @@ def run(root: Path) -> int:
             if schema_path not in loaded:
                 continue
             schema = loaded[schema_path]
-            if schema_path not in schemas:
-                schemas.add(schema_path)
             if schema_path not in schema_validity:
                 schema_validity[schema_path] = validate_schema(
                     schema_path, schema, reporter, jsonschema_api

@@ -94,7 +94,9 @@ if not config.is_file():
         "callouts = true\n\n"
         "[project.markdown_extensions.pymdownx.superfences]\n\n"
         "[project.markdown_extensions.toc]\n"
-        "permalink = false\n\n"
+        "permalink = false\n"
+        # Heading ids match GitHub's, so the same fragment links work in both.
+        'slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }\n\n'
         "[project.extra.version]\n"
         'provider = "mike"\n',
         encoding="utf-8",
@@ -362,8 +364,8 @@ for file in docs/*.md; do
         -e 's#\]\(\.\./APIs/#](__DOCS_ASSET__/APIs/#g' \
         -e 's#\]\(\.\./examples/#](__DOCS_ASSET__/examples/#g' \
         -e "s#\]\(\.\./([^)]+)\)#](${REPO_URL}/\1)#g" \
-        -e 's#\]\(__DOCS_SCHEMA_ASSET__/#](../schemas/#g' \
-        -e 's#\]\(__DOCS_ASSET__/(APIs|examples)/#](../\1/#g' \
+        -e 's#\]\(__DOCS_SCHEMA_ASSET__/#](schemas/#g' \
+        -e 's#\]\(__DOCS_ASSET__/(APIs|examples)/#](\1/#g' \
         -e "/^\{:\.no_toc\}/,/^[[:space:]]*\{:toc\}/d" \
         "${file}"
 done

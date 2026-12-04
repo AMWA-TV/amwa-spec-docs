@@ -112,12 +112,20 @@ jobs:
 
 The documentation workflow runs the same lint workflow before building the
 site. It checks Markdown formatting, RAML YAML, every tracked JSON file outside
-`.render/`, Draft-04 schemas, and RAML-linked JSON examples. Examples that do
-not validate are warnings by default; set `SCHEMA_VALIDATION=error` in
-`.lint/.env` to make them fail lint. Add an optional `examples/.schemas.yml`
-mapping for JSON examples that are not paired in RAML. Markdown links are
-checked separately by the render workflow's Lychee step against the completed
-generated site, after Zensical has staged root-level sources and submodules.
+dot-directories such as `.render/` and `.github/`, Draft-04 schemas, and
+RAML-linked JSON examples. Examples that do not validate are warnings by
+default; set `SCHEMA_VALIDATION=error` in `.lint/.env` to make them fail lint.
+Add an optional `examples/.schemas.yml` mapping for JSON examples that are not
+paired in RAML. Markdown links are checked separately by the render workflow's
+Lychee step against the completed generated site, after Zensical has staged
+root-level sources and submodules.
+
+The lint workflow installs its tools itself. To run `scripts/lint-docs.sh`
+outside the workflow, install the npm packages listed in
+`.github/workflows/lint.yml` and the Python packages `jsonschema` (4.18 or
+newer) and `PyYAML`. Run it from the documentation repository root, with
+`TOOLKIT_DIR` set to the `amwa-spec-docs` checkout and `REMARKRC` set to its
+`.remarkrc`.
 
 ### Inputs
 

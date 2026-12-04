@@ -146,12 +146,17 @@ types:
             with patch.dict("os.environ", {"SCHEMA_VALIDATION": "warning"}, clear=True):
                 self.assertEqual(MODULE.read_validation_level(root, reporter), "warning")
 
-    def test_run_checks_all_tracked_json_but_skips_render_and_untracked_files(self):
+    def test_run_checks_all_tracked_json_but_skips_dot_directories_and_untracked_files(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             render_dir = root / ".render"
             render_dir.mkdir()
             (render_dir / "template.json").write_text("{broken", encoding="utf-8")
+            vscode_dir = root / ".vscode"
+            vscode_dir.mkdir()
+            (vscode_dir / "settings.json").write_text(
+                '{\n  // comment\n  "a": 1\n}\n', encoding="utf-8"
+            )
             (root / "tracked.json").write_text("{broken", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "-A"], cwd=root, check=True)
@@ -164,7 +169,33 @@ types:
             self.assertEqual(result, 1)
             self.assertIn("tracked.json", output.getvalue())
             self.assertNotIn(".render/template.json", output.getvalue())
+            self.assertNotIn(".vscode/settings.json", output.getvalue())
             self.assertNotIn("untracked.json", output.getvalue())
+
+    def test_rejects_non_finite_numbers_and_duplicate_keys(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nan.json").write_text('{"a": NaN}', encoding="utf-8")
+            (root / "infinity.json").write_text("[-Infinity]", encoding="utf-8")
+            (root / "duplicate.json").write_text(
+                '{"a": {"b": 1, "b": 2}}', encoding="utf-8"
+            )
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+            output = io.StringIO()
+
+            with contextlib.redirect_stdout(output):
+                result = MODULE.run(root)
+
+            self.assertEqual(result, 1)
+            self.assertIn("::error file=nan.json::Invalid JSON: NaN", output.getvalue())
+            self.assertIn(
+                "::error file=infinity.json::Invalid JSON: -Infinity", output.getvalue()
+            )
+            self.assertIn(
+                "::error file=duplicate.json::Invalid JSON: Duplicate key 'b'",
+                output.getvalue(),
+            )
 
     def test_draft4_local_refs_validate_examples_and_respect_warning_mode(self):
         with TemporaryDirectory() as directory:
@@ -258,10 +289,16 @@ types:
             root = Path(directory)
             reporter = MODULE.Reporter(root)
             path = root / "examples" / "bad,name.json"
+            output = io.StringIO()
 
-            reporter.emit("error", "Invalid: JSON%\n", path)
+            with contextlib.redirect_stdout(output):
+                reporter.emit("error", "Invalid: JSON%\n", path)
 
             self.assertEqual(reporter.errors, 1)
+            self.assertEqual(
+                output.getvalue(),
+                "::error file=examples/bad%2Cname.json::Invalid: JSON%25%0A\n",
+            )
 
 
 if __name__ == "__main__":

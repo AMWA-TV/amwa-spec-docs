@@ -194,6 +194,7 @@ jobs:
             # Fixed-version Mike deployments are stored below latest/.
             export BUILD_DOCS_ROOT="${PUBLIC_DOCS_ROOT%/}/latest"
           fi
+          echo "BUILD_DOCS_ROOT=${BUILD_DOCS_ROOT}" >> "$GITHUB_ENV"
           bash "${TOOLKIT_DIR}/scripts/prepare-docs.sh"
           test -s docs/images/AMWA-logo.png
           grep -Fq "https://www.amwa.tv" docs/javascripts/amwa-branding.js
@@ -268,10 +269,31 @@ jobs:
           rm -rf "${LINKCHECK_ROOT}"
           mkdir -p "${LINKCHECK_ROOT}/${LINKCHECK_PATH}"
           cp -R site/. "${LINKCHECK_ROOT}/${LINKCHECK_PATH}/"
+          python3 - "${LINKCHECK_ROOT}/${LINKCHECK_PATH}" "${BUILD_DOCS_ROOT%/}" "/${LINKCHECK_PATH}" <<'PY'
+          from pathlib import Path
+          import sys
+
+          site = Path(sys.argv[1])
+          published_root = sys.argv[2]
+          local_root = sys.argv[3]
+          for html in site.rglob("*.html"):
+              text = html.read_text(encoding="utf-8")
+              rewritten = text.replace(published_root, local_root)
+              if rewritten != text:
+                  html.write_text(rewritten, encoding="utf-8")
+          PY
           echo "LINKCHECK_ROOT=${LINKCHECK_ROOT}" >> "${GITHUB_ENV}"
           echo "LINKCHECK_PATH=${LINKCHECK_PATH}" >> "${GITHUB_ENV}"
 
-      - name: Check for broken links
+      - name: Check internal links and fragments
+        run: >-
+          lychee --offline --include-fragments --index-files index.html
+          --root-dir "${LINKCHECK_ROOT}" --verbose --no-progress
+          --accept '100..=103,200..=299,403'
+          "${LINKCHECK_ROOT}/${LINKCHECK_PATH}/**/*.html"
+
+      - name: Check external links
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: >-
           lychee --root-dir "${LINKCHECK_ROOT}" --verbose --no-progress

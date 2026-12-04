@@ -58,6 +58,42 @@ class JsonRenderingTests(unittest.TestCase):
 
 
 class RamlRenderingTests(unittest.TestCase):
+    def test_rewrites_raml_links_to_staged_docs_root(self):
+        with TemporaryDirectory() as temporary_directory:
+            docs = Path(temporary_directory) / "docs"
+            output = docs / "APIs" / "NodeAPI.html"
+            original_docs = MODULE.DOCS
+            MODULE.DOCS = docs
+            try:
+                rendered = MODULE.rewrite_raml_docs_links(
+                    '<a href="../docs/Overview.md">Overview</a> '
+                    '<a href="../docs/">Home</a> '
+                    '<a href="https://example.test/docs/">External</a>',
+                    output,
+                )
+            finally:
+                MODULE.DOCS = original_docs
+
+        self.assertIn('href="../Overview.md"', rendered)
+        self.assertIn('href="../"', rendered)
+        self.assertIn('href="https://example.test/docs/"', rendered)
+
+    def test_rewrites_raml_links_from_nested_api_output(self):
+        with TemporaryDirectory() as temporary_directory:
+            docs = Path(temporary_directory) / "docs"
+            output = docs / "APIs" / "v1" / "QueryAPI.html"
+            original_docs = MODULE.DOCS
+            MODULE.DOCS = docs
+            try:
+                rendered = MODULE.rewrite_raml_docs_links(
+                    '<a href="../../docs/Discovery.md">Discovery</a>',
+                    output,
+                )
+            finally:
+                MODULE.DOCS = original_docs
+
+        self.assertIn('href="../../Discovery.md"', rendered)
+
     def test_legacy_raml_is_published_as_source(self):
         with TemporaryDirectory() as temporary_directory:
             source = Path(temporary_directory) / "NodeAPI.raml"
