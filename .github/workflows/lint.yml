@@ -48,15 +48,22 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
       - name: Install lint tools
         run: |
           npm install --prefix "${RUNNER_TEMP}/amwa-spec-lint" \
-            jsonlint@^1.6.3 \
             remark-cli@^7.0.1 \
             remark-preset-lint-recommended@^3.0.3 \
             yaml-lint@^1.2.4 \
             AMWA-TV/sdpoker
           echo "${RUNNER_TEMP}/amwa-spec-lint/node_modules/.bin" >> "${GITHUB_PATH}"
+          python -m pip install --disable-pip-version-check \
+            'jsonschema>=4.18,<5' \
+            'PyYAML>=6,<7'
 
       - name: Lint documentation sources
         env:
