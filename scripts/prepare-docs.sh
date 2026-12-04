@@ -352,8 +352,9 @@ sed -E \
 
 echo "Generated docs/index.md from README.md using ${DOCS_ENTRY}"
 
-# Rewrite links from docs/*.md to repository files. Also remove Jekyll-only
-# table-of-contents directives left in older documentation.
+# Rewrite links from docs/*.md to repository files. The API, schema and example
+# files are staged under docs/, so links to them are relative to docs/. Also
+# remove Jekyll-only table-of-contents directives left in older documentation.
 shopt -s nullglob
 for file in docs/*.md; do
     [[ "${file}" == "docs/index.md" ]] && continue
@@ -362,8 +363,8 @@ for file in docs/*.md; do
         -e 's#\]\(\.\./APIs/#](__DOCS_ASSET__/APIs/#g' \
         -e 's#\]\(\.\./examples/#](__DOCS_ASSET__/examples/#g' \
         -e "s#\]\(\.\./([^)]+)\)#](${REPO_URL}/\1)#g" \
-        -e 's#\]\(__DOCS_SCHEMA_ASSET__/#](../schemas/#g' \
-        -e 's#\]\(__DOCS_ASSET__/(APIs|examples)/#](../\1/#g' \
+        -e 's#\]\(__DOCS_SCHEMA_ASSET__/#](schemas/#g' \
+        -e 's#\]\(__DOCS_ASSET__/(APIs|examples)/#](\1/#g' \
         -e "/^\{:\.no_toc\}/,/^[[:space:]]*\{:toc\}/d" \
         "${file}"
 done
