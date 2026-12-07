@@ -97,6 +97,7 @@ if not config.is_file():
         "permalink = false\n"
         # Heading ids match GitHub's, so the same fragment links work in both.
         'slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }\n\n'
+        "[project.markdown_extensions.github_heading_ids]\n\n"
         "[project.extra.version]\n"
         'provider = "mike"\n',
         encoding="utf-8",
