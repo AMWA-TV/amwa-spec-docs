@@ -107,6 +107,8 @@ jobs:
       INCLUDE_SUBMODULES: ${{ inputs['include-submodules'] && '1' || '0' }}
       PRESERVE_EXAMPLE_README: ${{ inputs['preserve-example-readme'] && '1' || '0' }}
       TOOLKIT_DIR: .amwa-spec-docs
+      # Zensical imports the Markdown extensions in this directory by name.
+      PYTHONPATH: ${{ github.workspace }}/.amwa-spec-docs/extensions
 
     steps:
       - name: Check out documentation repository

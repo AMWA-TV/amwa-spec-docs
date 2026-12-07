@@ -91,6 +91,7 @@ build_site() {
         export BUILD_DOCS_ROOT="${DOCS_URL}"
         export RAML2HTML_BIN="${RAML_DIR}/node_modules/.bin/raml2html"
         export TOOLKIT_DIR
+        export PYTHONPATH="${TOOLKIT_DIR}/extensions${PYTHONPATH:+:${PYTHONPATH}}"
 
         bash "${TOOLKIT_DIR}/scripts/prepare-docs.sh"
         REPO_ROOT="${REPO_ROOT}" INCLUDE_SUBMODULES="${INCLUDE_SUBMODULES:-0}" \
