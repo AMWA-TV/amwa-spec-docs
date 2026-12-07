@@ -219,7 +219,9 @@ jobs:
         run: bash "${TOOLKIT_DIR}/scripts/stage-submodule-docs.sh"
 
       - name: Build documentation
-        run: zensical build --clean
+        run: |
+          zensical build --clean
+          python3 "${TOOLKIT_DIR}/scripts/normalize-heading-ids.py" site
 
 
       - name: Install lychee

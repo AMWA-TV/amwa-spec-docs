@@ -99,6 +99,7 @@ build_site() {
             echo "Zensical build failed." >&2
             exit 1
         fi
+        python3 "${TOOLKIT_DIR}/scripts/normalize-heading-ids.py" site
         if [[ -f spec.yml ]]; then
             python3 "${TOOLKIT_DIR}/scripts/render-spec-json.py"
         else
