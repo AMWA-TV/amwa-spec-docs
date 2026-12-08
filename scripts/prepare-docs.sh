@@ -351,6 +351,7 @@ sed -E \
     README.md > docs/index.md
 
 echo "Generated docs/index.md from README.md using ${DOCS_ENTRY}"
+python3 "${TOOLKIT_DIR}/scripts/clean-front-page.py" docs/index.md
 
 # Rewrite links from docs/*.md to repository files. Also remove Jekyll-only
 # table-of-contents directives left in older documentation.
