@@ -351,6 +351,7 @@ sed -E \
     README.md > docs/index.md
 
 echo "Generated docs/index.md from README.md using ${DOCS_ENTRY}"
+python3 "${TOOLKIT_DIR}/scripts/clean-front-page.py" docs/index.md
 
 # Rewrite links from docs/*.md to repository files. The API, schema and example
 # files are staged under docs/, so links to them are relative to docs/. Also
