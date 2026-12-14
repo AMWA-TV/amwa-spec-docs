@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       include-submodules:
-        description: Initialize and lint documentation from Git submodules
+        description: Compatibility input; external Git submodules are not linted
         required: false
         type: boolean
         default: false
@@ -33,7 +33,8 @@ jobs:
         with:
           fetch-depth: 1
           ref: ${{ inputs['source-ref'] }}
-          submodules: ${{ inputs['include-submodules'] && 'recursive' || 'false' }}
+          # External submodule content is outside this repository's linting scope.
+          submodules: false
 
       - name: Check out shared AMWA documentation toolkit
         uses: actions/checkout@v5

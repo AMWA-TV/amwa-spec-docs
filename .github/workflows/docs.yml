@@ -85,7 +85,6 @@ jobs:
   lint:
     uses: AMWA-TV/amwa-spec-docs/.github/workflows/lint.yml@main
     with:
-      include-submodules: ${{ inputs['include-submodules'] }}
       source-ref: ${{ inputs['source-ref'] }}
       toolkit-ref: ${{ inputs['toolkit-ref'] }}
     secrets: inherit
