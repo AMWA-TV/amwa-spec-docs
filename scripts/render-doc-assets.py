@@ -505,7 +505,7 @@ def render_root_json_assets() -> None:
         render_json_tree(ROOT_SCHEMA_SOURCE, SCHEMA_DOCS, "JSON Schemas")
 
 
-def render_examples() -> None:
+def render_examples(preserve_example_readme: bool = False) -> None:
     if not EXAMPLE_SOURCE.is_dir():
         return
 
@@ -542,7 +542,9 @@ def render_examples() -> None:
             print(f"warning: preserving malformed example {example_path}: {exc}")
         write(output_md, f"# {relative.name}\n\n" + rendered)
 
-    lines = ["# Examples", ""]
+    preserve_readme = preserve_example_readme and (EXAMPLE_DOCS / "README.md").is_file()
+    title = "JSON Example Assets" if preserve_readme else "Examples"
+    lines = [f"# {title}", ""]
     for relative, title in entries:
         lines.append(f"- [{title}]({relative})")
     write(EXAMPLE_DOCS / "index.md", "\n".join(lines) + "\n")
@@ -678,7 +680,7 @@ def main() -> None:
     render_apis()
     render_schemas()
     render_root_json_assets()
-    render_examples()
+    render_examples(preserve_example_readme)
     write(DOCS / "stylesheets" / "extra.css", render_json_css())
     write(DOCS / "javascripts" / "json-viewer.js", render_json_js())
 

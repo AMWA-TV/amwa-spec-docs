@@ -55,6 +55,34 @@ class JsonRenderingTests(unittest.TestCase):
                 (output / "old-example.json").read_text(encoding="utf-8"),
                 '{"value": 1,}\n',
             )
+            self.assertTrue(
+                (output / "index.md").read_text(encoding="utf-8").startswith("# Examples")
+            )
+
+    def test_preserved_readme_gets_a_distinct_generated_index_title(self):
+        with TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "examples"
+            output = root / "docs" / "examples"
+            source.mkdir()
+            output.mkdir(parents=True)
+            (output / "README.md").write_text("# Examples\n", encoding="utf-8")
+            (source / "asset.json").write_text('{"ok": true}\n', encoding="utf-8")
+
+            original = MODULE.EXAMPLE_SOURCE, MODULE.EXAMPLE_DOCS
+            MODULE.EXAMPLE_SOURCE, MODULE.EXAMPLE_DOCS = source, output
+            try:
+                MODULE.render_examples(preserve_example_readme=True)
+            finally:
+                MODULE.EXAMPLE_SOURCE, MODULE.EXAMPLE_DOCS = original
+
+            index = (output / "index.md").read_text(encoding="utf-8")
+            self.assertTrue(index.startswith("# JSON Example Assets\n"))
+            self.assertIn("[asset.json](asset.md)", index)
+            self.assertEqual(
+                (output / "README.md").read_text(encoding="utf-8"),
+                "# Examples\n",
+            )
 
 
 class RamlRenderingTests(unittest.TestCase):

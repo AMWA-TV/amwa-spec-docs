@@ -69,7 +69,12 @@ build_site() {
     mkdir -p "${build_dir}"
 
     echo "Building documentation..."
-    if ! rsync -a \
+    local ignored_paths="${WORK_DIR}/ignored-paths"
+    if ! git -C "${REPO_ROOT}" ls-files --others --ignored --exclude-standard --directory -z > "${ignored_paths}"; then
+        echo "Could not identify ignored build artifacts." >&2
+        return 1
+    fi
+    if ! rsync -a --from0 --exclude-from="${ignored_paths}" \
         --exclude '.git/' \
         --exclude 'site/' \
         --exclude '.render-zensical/' \
