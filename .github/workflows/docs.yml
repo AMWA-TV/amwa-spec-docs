@@ -465,9 +465,24 @@ jobs:
           # Mike stores the current documentation below latest/. Redirect old
           # page, asset, and metadata paths without duplicating the tree.
           latest_url="${PUBLIC_DOCS_ROOT%/}/latest/"
+          # Redirect each vX.Y path to its highest vX.Y.Z release, so that
+          # links such as https://specs.amwa.tv/is-04/v1.3 keep working.
+          minor_version_rules="$(
+            find site -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+              -regex 'site/v[0-9]+\.[0-9]+\.[0-9]+' -printf '%f\n' |
+            sort -V |
+            awk -F. -v root="${PUBLIC_DOCS_ROOT%/}" '
+              { latest[$1 "\\." $2] = $0 }
+              END {
+                for (v in latest) {
+                  printf("RewriteRule ^%s(/.*)?$ %s/%s$1 [R=302,L]\n", v, root, latest[v])
+                }
+              }'
+          )"
           cat > site/.htaccess <<EOF
           RewriteEngine On
           RewriteRule ^latest(?:/|$) - [L]
+          ${minor_version_rules}
           RewriteRule ^v[0-9]+(?:\\.[0-9]+)+(?:-dev|\\.x)?(?:/|$) - [L]
           RewriteRule ^(?:releases|branches)(?:/|$) - [L]
           RewriteRule ^(?:main|publish-[^/]+)(?:/|$) - [L]

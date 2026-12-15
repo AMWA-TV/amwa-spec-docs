@@ -15,7 +15,9 @@ server at:
 The server-facing root is a static redirect to `latest/`. Deployment also
 writes a `.htaccess` file inside each individual site tree, redirecting legacy
 unversioned page and asset URLs to the corresponding `latest/` path without
-requiring callers to add `latest/` to existing links. Repositories that contain
+requiring callers to add `latest/` to existing links. The same file redirects
+each `vX.Y` path to the highest `vX.Y.Z` release, for example
+`https://specs.amwa.tv/is-04/v1.3` to `v1.3.3`. Repositories that contain
 `spec.yml` also publish the same metadata as `spec.json` at the unversioned site
 root, for example `https://specs.amwa.tv/in-template/spec.json`. This makes
 repository metadata available without a source checkout.
